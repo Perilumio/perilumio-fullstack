@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { DEFAULT_AVATAR_KEY, avatarLabel } from '@/lib/avatars';
 import { COURSES, courseLabel, isValidCourseKey, DEFAULT_COURSE_KEY, type CourseKey } from '@/lib/courses';
 import { LevelBadge } from '@/components/LevelBadge';
+import { DeleteAccountCard } from '@/components/DeleteAccountCard';
 import { levelFromXp } from '@/lib/levels';
 
 export const dynamic = 'force-dynamic';
@@ -319,6 +320,7 @@ export default async function ProfilePage() {
                   : '—'}
             </div>
           </div>
+          <DeleteAccountCard isAdmin={profile?.role === 'admin'} />
         </section>
       </section>
     </AppShell>
