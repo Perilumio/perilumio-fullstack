@@ -8,6 +8,8 @@ const config: CapacitorConfig = {
     url: 'https://perilumio-fullstack-ftmf.vercel.app',
     cleartext: false,
     androidScheme: 'https',
+    // Lokale Seite aus public/, wenn die Live-Seite nicht geladen werden kann (z. B. offline)
+    errorPath: 'offline.html',
   },
   ios: {
     contentInset: 'always',

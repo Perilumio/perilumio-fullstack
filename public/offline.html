@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1428">
+<title>Perilumio – keine Verbindung</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    min-height:100%;display:flex;align-items:center;justify-content:center;
+    padding:24px;font-family:Arial,Helvetica,sans-serif;color:#eef6ff;
+    background:radial-gradient(circle at 50% -20%,rgba(55,184,255,.35),transparent 35%),
+               linear-gradient(180deg,#03050a,#070b14 45%,#04060b);
+  }
+  .card{
+    width:100%;max-width:420px;padding:28px 24px;border-radius:28px;text-align:center;
+    background:linear-gradient(180deg,rgba(15,22,40,.96),rgba(10,15,28,.96));
+    border:1px solid rgba(75,124,255,.16);
+    box-shadow:0 0 0 1px rgba(80,130,255,.12),0 0 28px rgba(30,144,255,.18),0 18px 40px rgba(0,0,0,.45);
+  }
+  .icon{width:56px;height:56px;margin:0 auto 16px;color:#7bd8ff}
+  h1{margin:0 0 8px;font-size:22px;line-height:1.25}
+  p{margin:0 0 20px;color:#8ea2c9;line-height:1.5}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;width:100%;
+    padding:14px 16px;border-radius:16px;border:0;cursor:pointer;font:inherit;font-weight:700;color:#fff;
+    background:linear-gradient(180deg,#33c7ff,#2372ff);box-shadow:0 0 18px rgba(55,184,255,.35);
+  }
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.6;cursor:default}
+  .status{margin:14px 0 0;font-size:13px;min-height:1.2em}
+</style>
+</head>
+<body>
+  <main class="card" data-testid="offline-screen">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M10.7 5.1A15 15 0 0 1 22 8.8"/>
+      <path d="M5 12.5a10 10 0 0 1 5.2-2.8"/><path d="M15.4 10.3A10 10 0 0 1 19 12.5"/>
+      <path d="M8.5 16.1a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M3 3l18 18"/>
+    </svg>
+    <h1>Keine Verbindung</h1>
+    <p>Perilumio braucht eine Internetverbindung. Prüfe WLAN oder mobile Daten und versuche es nochmals.</p>
+    <button type="button" class="btn" id="retry" data-testid="offline-retry">Nochmals versuchen</button>
+    <p class="status" id="status" data-testid="offline-status" aria-live="polite"></p>
+  </main>
+<script>
+  (function () {
+    var APP_URL = 'https://perilumio-fullstack-ftmf.vercel.app/';
+    var btn = document.getElementById('retry');
+    var status = document.getElementById('status');
+
+    function retry() {
+      btn.disabled = true;
+      status.textContent = 'Verbindung wird geprüft …';
+      window.location.replace(APP_URL);
+      // Falls das Laden sofort wieder scheitert, bleibt diese Seite stehen.
+      setTimeout(function () {
+        btn.disabled = false;
+        status.textContent = navigator.onLine ? '' : 'Immer noch offline.';
+      }, 8000);
+    }
+
+    btn.addEventListener('click', retry);
+    // Automatisch neu laden, sobald das Gerät wieder online ist
+    window.addEventListener('online', retry);
+  })();
+</script>
+</body>
+</html>
