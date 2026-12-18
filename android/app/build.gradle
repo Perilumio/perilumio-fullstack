@@ -1,4 +1,12 @@
+import groovy.json.JsonSlurper
+
 apply plugin: 'com.android.application'
+
+// Versionierung: versionName aus package.json, versionCode aus der CI
+// (GitHub-Run-Nummer, -PversionCode=...). Lokal ohne Parameter: 1.
+def packageJson = new JsonSlurper().parse(file("$rootDir/../package.json"))
+def appVersionName = packageJson.version
+def appVersionCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
 
 android {
     namespace = "ch.perilumio.app"
@@ -7,8 +15,8 @@ android {
         applicationId "ch.perilumio.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
