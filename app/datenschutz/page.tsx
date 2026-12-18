@@ -8,7 +8,7 @@ export default function DatenschutzPage() {
       <section className="card stack" style={{ maxWidth: 760, margin: '6vh auto' }}>
         <span className="pill">Datenschutz</span>
         <h1>Datenschutzerklaerung</h1>
-        <p className="muted">Stand: Juni 2026</p>
+        <p className="muted">Stand: Dezember 2026</p>
 
         <h2>1. Verantwortliche Stelle</h2>
         <p>
@@ -82,9 +82,12 @@ export default function DatenschutzPage() {
 
         <h2>8. Aufbewahrungsdauer</h2>
         <p>
-          Wir speichern deine Daten, solange dein Konto besteht. Nach Loeschung des Kontos werden
-          deine Personendaten innerhalb von 30 Tagen geloescht oder anonymisiert. Gesetzliche
-          Aufbewahrungspflichten bleiben vorbehalten.
+          Wir speichern deine Daten, solange dein Konto besteht. Löschst du dein Konto selbst in der
+          App, werden dein Konto und alle zugehörigen Daten (Profil, Lernfortschritt, XP, Streak,
+          Battles, Freundschaften, Nutzungsstatistik) sofort endgültig gelöscht. Technische
+          Battle-Protokolle bleiben ohne Bezug zu deiner Person bestehen. Bei einer Löschanfrage per
+          E-Mail löschen wir dein Konto innerhalb von 30 Tagen. Gesetzliche Aufbewahrungspflichten
+          bleiben vorbehalten.
         </p>
 
         <h2>9. Deine Rechte</h2>
@@ -100,6 +103,12 @@ export default function DatenschutzPage() {
         </ul>
         <p>
           Anfragen richtest du bitte an <a href="mailto:perilumio@outlook.com">perilumio@outlook.com</a>.
+        </p>
+        <p data-testid="datenschutz-konto-loeschen">
+          <strong>Konto löschen:</strong> Du kannst dein Konto jederzeit selbst löschen: Profil öffnen,
+          ganz unten «Konto löschen» wählen und bestätigen. Wie das geht und wie du die Löschung ohne
+          App per E-Mail beantragst, steht auf der Seite{' '}
+          <Link href="/konto-loeschen">Konto löschen</Link>.
         </p>
 
         <h2>10. Cookies und vergleichbare Technologien</h2>
