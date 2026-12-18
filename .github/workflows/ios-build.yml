@@ -30,6 +30,12 @@ jobs:
         # seit 28.04.2026 Builds mit Xcode 26 und dem iOS-26-SDK).
         run: xcodebuild -version
 
+      - name: Version bestimmen
+        # CFBundleShortVersionString aus package.json, CFBundleVersion aus der Run-Nummer
+        run: |
+          echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "APP_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+
       - name: Install dependencies
         run: npm ci
 
@@ -78,6 +84,8 @@ jobs:
             -archivePath build/App.xcarchive \
             -destination "generic/platform=iOS" \
             DEVELOPMENT_TEAM=$TEAM_ID \
+            MARKETING_VERSION=$APP_VERSION \
+            CURRENT_PROJECT_VERSION=$APP_BUILD \
             archive
           xcodebuild -exportArchive \
             -archivePath build/App.xcarchive \
@@ -93,6 +101,8 @@ jobs:
             -configuration Debug \
             -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION=$APP_VERSION \
+            CURRENT_PROJECT_VERSION=$APP_BUILD \
             build
 
       - name: Upload IPA
