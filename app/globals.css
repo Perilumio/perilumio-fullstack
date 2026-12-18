@@ -334,3 +334,12 @@
 .app-footer{display:flex;justify-content:center;align-items:center;gap:10px;padding:24px 16px 32px;color:var(--muted);font-size:13px}
 .app-footer-link{color:var(--muted);transition:color .15s ease}
 .app-footer-link:hover{color:var(--blue2)}
+/* Safe Areas (Notch, Statusleiste, Gestenleiste). Ohne Insets sind die Werte 0, dann bleibt alles wie bisher. */
+:root{--sa-top:env(safe-area-inset-top,0px);--sa-right:env(safe-area-inset-right,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px)}
+.home-btn{top:calc(16px + var(--sa-top));left:calc(16px + var(--sa-left))}
+.brand-logo-header{top:calc(16px + var(--sa-top));right:calc(16px + var(--sa-right))}
+.shell-simple .container{padding-top:calc(80px + var(--sa-top));padding-left:calc(24px + var(--sa-left));padding-right:calc(24px + var(--sa-right))}
+.app-footer{padding-bottom:calc(32px + var(--sa-bottom))}
+.rankup-overlay,.seqresult-overlay{padding:calc(20px + var(--sa-top)) calc(20px + var(--sa-right)) calc(20px + var(--sa-bottom)) calc(20px + var(--sa-left))}
+@media (max-width:900px){.home-btn{top:calc(12px + var(--sa-top));left:calc(12px + var(--sa-left))}.brand-logo-header{top:calc(12px + var(--sa-top));right:calc(12px + var(--sa-right))}.shell-simple .container{padding-top:calc(72px + var(--sa-top))}}
+@media (max-width:480px){.shell-simple .container{padding-top:calc(64px + var(--sa-top));padding-left:calc(16px + var(--sa-left));padding-right:calc(16px + var(--sa-right))}}
