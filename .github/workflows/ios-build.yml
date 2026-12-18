@@ -1,10 +1,20 @@
 name: iOS Build
 
+# debug:   Build für den Simulator, ohne Signatur (Kontrolle, ob alles kompiliert)
+# release: Archiv mit automatischer Signatur über den App-Store-Connect-API-Key,
+#          Export mit Cloud Signing und Upload zu App Store Connect / TestFlight
+#
+# Benötigte GitHub Secrets für release:
+#   APPLE_TEAM_ID                     Team-ID (10 Zeichen, developer.apple.com → Membership)
+#   APP_STORE_CONNECT_KEY_ID          Key-ID des API-Schlüssels
+#   APP_STORE_CONNECT_ISSUER_ID       Issuer-ID (App Store Connect → Integrationen)
+#   APP_STORE_CONNECT_KEY_P8_BASE64   Inhalt der Datei AuthKey_<KeyID>.p8, base64-kodiert
+
 on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: "Build-Typ (debug oder release)"
+        description: "Build-Typ (debug oder release = Upload zu TestFlight)"
         required: true
         default: "debug"
         type: choice
@@ -30,6 +40,12 @@ jobs:
         # seit 28.04.2026 Builds mit Xcode 26 und dem iOS-26-SDK).
         run: xcodebuild -version
 
+      - name: Version bestimmen
+        # CFBundleShortVersionString aus package.json, CFBundleVersion aus der Run-Nummer
+        run: |
+          echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "APP_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+
       - name: Install dependencies
         run: npm ci
 
@@ -40,50 +56,6 @@ jobs:
         working-directory: ios/App
         run: pod install --repo-update
 
-      - name: Import signing certificate
-        if: ${{ github.event.inputs.build_type == 'release' }}
-        env:
-          P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
-        run: |
-          if [ -z "$P12_BASE64" ]; then
-            echo "Fehler: IOS_P12_BASE64 fehlt. Erst Apple-Cert-Setup ausfuehren."
-            exit 1
-          fi
-          security create-keychain -p "" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "" build.keychain
-          security set-keychain-settings build.keychain
-          echo "$P12_BASE64" | base64 --decode > cert.p12
-          security import cert.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" build.keychain
-
-      - name: Install Provisioning Profile
-        if: ${{ github.event.inputs.build_type == 'release' }}
-        env:
-          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-        run: |
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROFILE_BASE64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/Perilumio.mobileprovision
-
-      - name: Build IPA (Release)
-        if: ${{ github.event.inputs.build_type == 'release' }}
-        env:
-          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          cd ios/App
-          xcodebuild -workspace App.xcworkspace \
-            -scheme App \
-            -configuration Release \
-            -archivePath build/App.xcarchive \
-            -destination "generic/platform=iOS" \
-            DEVELOPMENT_TEAM=$TEAM_ID \
-            archive
-          xcodebuild -exportArchive \
-            -archivePath build/App.xcarchive \
-            -exportOptionsPlist ../../.github/workflows/export-options.plist \
-            -exportPath build/
-
       - name: Build Debug (Simulator)
         if: ${{ github.event.inputs.build_type == 'debug' }}
         run: |
@@ -93,12 +65,90 @@ jobs:
             -configuration Debug \
             -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION=$APP_VERSION \
+            CURRENT_PROJECT_VERSION=$APP_BUILD \
             build
 
-      - name: Upload IPA
+      - name: API-Schlüssel bereitstellen
+        if: ${{ github.event.inputs.build_type == 'release' }}
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+        run: |
+          missing=""
+          [ -z "$TEAM_ID" ] && missing="$missing APPLE_TEAM_ID"
+          [ -z "$KEY_ID" ] && missing="$missing APP_STORE_CONNECT_KEY_ID"
+          [ -z "$ISSUER_ID" ] && missing="$missing APP_STORE_CONNECT_ISSUER_ID"
+          [ -z "$KEY_P8_BASE64" ] && missing="$missing APP_STORE_CONNECT_KEY_P8_BASE64"
+          if [ -n "$missing" ]; then
+            echo "Fehler: Folgende GitHub Secrets fehlen:$missing"
+            exit 1
+          fi
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${KEY_ID}.p8"
+          echo "$KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Archiv erstellen (ohne Signatur)
+        # Das Archiv wird unsigniert gebaut. Die Signatur mit dem Distributions-
+        # Zertifikat übernimmt der Export (Cloud Signing über den API-Key). So entsteht
+        # auf dem wechselnden Runner nicht bei jedem Lauf ein neues Entwicklerzertifikat.
+        if: ${{ github.event.inputs.build_type == 'release' }}
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM=$TEAM_ID \
+            MARKETING_VERSION=$APP_VERSION \
+            CURRENT_PROJECT_VERSION=$APP_BUILD \
+            archive
+
+      - name: Exportieren und signieren (Cloud Signing)
+        if: ${{ github.event.inputs.build_type == 'release' }}
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          sed "s/__TEAM_ID__/$TEAM_ID/" .github/workflows/export-options.plist > "$RUNNER_TEMP/export-options.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export-options.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+          ls -la "$RUNNER_TEMP/export"
+
+      - name: Zu TestFlight hochladen
+        if: ${{ github.event.inputs.build_type == 'release' }}
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          # altool sucht den Schlüssel als AuthKey_<KeyID>.p8 in API_PRIVATE_KEYS_DIR
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP"
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+          echo "Hochgeladen: Version $APP_VERSION (Build $APP_BUILD). Die Verarbeitung in App Store Connect dauert meist 10 bis 30 Minuten."
+
+      - name: IPA als Artefakt sichern
         if: ${{ github.event.inputs.build_type == 'release' }}
         uses: actions/upload-artifact@v4
         with:
           name: perilumio-release-ipa
-          path: ios/App/build/*.ipa
+          path: ${{ runner.temp }}/export/*.ipa
           retention-days: 30
+
+      - name: API-Schlüssel entfernen
+        if: ${{ always() && github.event.inputs.build_type == 'release' }}
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

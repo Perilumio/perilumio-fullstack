@@ -2,15 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <!-- Wird im iOS-Workflow verwendet. __TEAM_ID__ ersetzt der Workflow durch das Secret APPLE_TEAM_ID. -->
     <key>method</key>
-    <string>app-store</string>
-    <key>uploadBitcode</key>
-    <false/>
+    <string>app-store-connect</string>
+    <key>destination</key>
+    <string>export</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+    <key>teamID</key>
+    <string>__TEAM_ID__</string>
     <key>uploadSymbols</key>
     <true/>
-    <key>signingStyle</key>
-    <string>manual</string>
-    <key>compileBitcode</key>
+    <key>manageAppVersionAndBuildNumber</key>
     <false/>
 </dict>
 </plist>

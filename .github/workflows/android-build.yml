@@ -54,7 +54,7 @@ jobs:
         if: ${{ github.event.inputs.build_type == 'debug' || github.event_name == 'push' }}
         run: |
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug -PversionCode=${{ github.run_number }}
 
       - name: Build Release Bundle (AAB)
         if: ${{ github.event.inputs.build_type == 'release' }}
@@ -71,6 +71,7 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
           cd android
           ./gradlew bundleRelease \
+            -PversionCode=${{ github.run_number }} \
             -Pandroid.injected.signing.store.file=$(pwd)/app/release.keystore \
             -Pandroid.injected.signing.store.password=$ANDROID_KEYSTORE_PASSWORD \
             -Pandroid.injected.signing.key.alias=$ANDROID_KEY_ALIAS \
@@ -102,4 +103,4 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab \
             --repo ${{ github.repository }} \
             --title "Android Release Build #${{ github.run_number }}" \
-            --notes "Signierter Release-AAB fuer Google Play. Direkt herunterladbar unten."
+            --notes "Signierter Release-AAB fuer Google Play. Version $(node -p "require('./package.json').version") (versionCode ${{ github.run_number }})."
